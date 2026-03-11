@@ -77,7 +77,26 @@
       "temperature": "Temperature",
       "rain": "Rain",
       "humidity": "Humidity",
-      "condition": "Condition"
+      "condition": "Condition",
+      "precipitation": "Precipitation",
+      "hourlyForecast": "Hourly Forecast",
+      "loading": "Loading weather...",
+      "error": "Unable to load weather",
+      "locationError": "Location access denied",
+      "retry": "Retry",
+      "conditions": {
+        "clear": "Clear Sky",
+        "partlyCloudy": "Partly Cloudy",
+        "cloudy": "Cloudy",
+        "foggy": "Foggy",
+        "drizzle": "Drizzle",
+        "rainy": "Rainy",
+        "heavyRain": "Heavy Rain",
+        "snowy": "Snowy",
+        "showers": "Showers",
+        "snowShowers": "Snow Showers",
+        "thunderstorm": "Thunderstorm"
+      }
     },
     "farmSummary": {
       "title": "Farm Summary",
@@ -122,6 +141,10 @@
     "title": "Crop Prediction",
     "subtitle": "Enter crop details for prediction",
     "cropInfo": "Crop Information",
+    "timeline": "Timeline",
+    "soilMethod": "Soil & Method",
+    "locationSection": "Location",
+    "additionalDetails": "Additional Information",
     "cropType": "Crop Type",
     "cropTypePlaceholder": "Select crop type",
     "acres": "Land Area (Acres)",
@@ -138,7 +161,47 @@
     "locationPlaceholder": "Select location",
     "additionalInfo": "Additional Information",
     "additionalInfoPlaceholder": "Any additional details...",
+    "optional": "Optional",
+    "submitButton": "Get Prediction",
     "submitPrediction": "Get Prediction",
+    "cropTypes": {
+      "rice": "Rice",
+      "wheat": "Wheat",
+      "cotton": "Cotton",
+      "sugarcane": "Sugarcane",
+      "corn": "Corn",
+      "potato": "Potato",
+      "tomato": "Tomato",
+      "onion": "Onion",
+      "maize": "Maize",
+      "soybean": "Soybean",
+      "chili": "Chili",
+      "banana": "Banana",
+      "mango": "Mango",
+      "tea": "Tea",
+      "coffee": "Coffee",
+      "groundnut": "Groundnut"
+    },
+    "soilTypes": {
+      "alluvial": "Alluvial",
+      "black": "Black",
+      "red": "Red",
+      "laterite": "Laterite",
+      "desert": "Desert",
+      "mountain": "Mountain"
+    },
+    "farmingMethods": {
+      "traditional": "Traditional",
+      "organic": "Organic",
+      "modern": "Modern"
+    },
+    "locations": {
+      "nadia": "Nadia, WB",
+      "mumbai": "Mumbai, MH",
+      "delhi": "Delhi, DL",
+      "bangalore": "Bangalore, KA",
+      "chennai": "Chennai, TN"
+    },
     "errors": {
       "required": "This field is required",
       "invalidAcres": "Please enter a valid area"
@@ -158,7 +221,15 @@
     "recommendationText": "Based on the analysis, maintain proper irrigation and apply nitrogen-based fertilizer for optimal yield.",
     "backToDashboard": "Back to Dashboard",
     "newPrediction": "New Prediction",
-    "infoNote": "These predictions are based on AI analysis and historical data. Actual results may vary."
+    "infoNote": "These predictions are based on AI analysis and historical data. Actual results may vary.",
+    "values": {
+      "expectedYield": "18–22 Quintals",
+      "cropHealth": "Good",
+      "riskLevel": "Low",
+      "waterRequirement": "Medium",
+      "fertilizerSuggestion": "Nitrogen-based",
+      "harvestReadiness": "On Time"
+    }
   },
   "analyzer": {
     "title": "Document Analyzer",
@@ -170,12 +241,31 @@
     "supportedFormats": "Supported formats",
     "analyzeButton": "Analyze Document",
     "analyzing": "Analyzing...",
+    "analyzingHint": "Processing your document. This may take a few moments...",
     "resultLanguage": "Result Language",
     "resultLanguagePlaceholder": "Select language",
-    "summary": "Summary",
+    "selectLanguage": "Select language",
+    "summary": "Document Summary",
     "keyPoints": "Key Points",
+    "reanalyze": "Re-analyze",
+    "listen": "Listen",
+    "stop": "Stop",
     "actionRequired": "Action Required",
-    "reupload": "Upload Another Document"
+    "importantAction": "Important Action",
+    "uploadNew": "Upload Another Document",
+    "reupload": "Upload Another Document",
+    "infoNote": "AI-powered analysis to help you understand important farming documents. Results may vary based on document quality.",
+    "results": {
+      "summary": "This document is related to a crop loan agreement from the State Bank of India. It outlines the terms and conditions for agricultural financing.",
+      "keyPoints": [
+        "Loan amount: ₹50,000",
+        "Interest rate: 7% per annum",
+        "Loan tenure: 12 months",
+        "Due date: 15 August 2025",
+        "Collateral: Land documents required"
+      ],
+      "actionRequired": "Visit bank before 15 Aug to complete documentation"
+    }
   },
   "disease": {
     "title": "Disease Detection",
@@ -193,10 +283,25 @@
     "analyzeButton": "Analyze Image",
     "analyzing": "Analyzing...",
     "imageRequired": "Please upload a crop image",
+    "otherCropType": "Specify Crop Type",
+    "otherCropTypePlaceholder": "Enter crop name",
     "cropTypes": {
       "rice": "Rice",
       "wheat": "Wheat",
-      "potato": "Potato"
+      "potato": "Potato",
+      "tomato": "Tomato",
+      "cotton": "Cotton",
+      "sugarcane": "Sugarcane",
+      "maize": "Maize",
+      "soybean": "Soybean",
+      "chili": "Chili",
+      "onion": "Onion",
+      "banana": "Banana",
+      "mango": "Mango",
+      "tea": "Tea",
+      "coffee": "Coffee",
+      "groundnut": "Groundnut",
+      "other": "Other"
     },
     "weatherConditions": {
       "rainy": "Rainy",
@@ -228,7 +333,10 @@
       "low": "Low",
       "medium": "Medium",
       "high": "High"
-    }
+    },
+    "warning": "Warning",
+    "notCropWarning": "This image does not appear to be a crop or plant. Please upload an image of a crop for disease analysis.",
+    "uploadNewImage": "Upload New Image"
   },
   "profile": {
     "title": "My Profile",
@@ -260,7 +368,7 @@
       "title": "Error",
       "message": "Failed to update profile"
     },
-    "logout": {
+    "logoutConfirm": {
       "confirmTitle": "Logout",
       "confirmMessage": "Are you sure you want to logout?",
       "cancel": "Cancel",
@@ -272,6 +380,16 @@
     "subtitle": "Ask me anything about farming",
     "welcomeMessage": "Hello! How can I help you today?",
     "inputPlaceholder": "Type your message...",
+    "voiceInput": "How can I improve my crop yield?",
+    "voiceRecorded": "Voice Recorded",
+    "voiceProcessed": "Your voice has been transcribed. You can now send the message.",
+    "recording": "Recording...",
+    "error": "Error",
+    "recordingError": "Failed to process voice recording",
+    "permissions": {
+      "title": "Permission Required",
+      "microphone": "Microphone access is required for voice input."
+    },
     "responses": {
       "greeting": "Hello! Welcome to KrishakSharthi. I'm here to assist you with farming queries. How can I help you today?",
       "crop": "I can help you with crop predictions! Use the Crop Prediction feature from the dashboard to get yield predictions based on your crop details, soil type, and farming methods.",

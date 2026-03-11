@@ -8,13 +8,16 @@ import {
   Platform,
   ActivityIndicator,
   TextInput,
+  Alert,
 } from 'react-native';
+import { ArrowLeft } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CustomInput } from '../components/CustomInput';
 import { Dropdown } from '../components/Dropdown';
 import { RootStackParamList } from '../navigation/AppNavigator';
+import { localizeNumber, delocalizeNumber } from '../utils/numberLocalization';
 
 type CropPredictionScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -36,14 +39,8 @@ interface FormErrors {
   [key: string]: string;
 }
 
-// Mock data for dropdowns
-const CROP_TYPES = ['Rice', 'Wheat', 'Cotton', 'Sugarcane', 'Corn', 'Potato', 'Tomato', 'Onion'];
-const SOIL_TYPES = ['Alluvial', 'Black', 'Red', 'Laterite', 'Desert', 'Mountain'];
-const FARMING_METHODS = ['Traditional', 'Organic', 'Modern'];
-const LOCATIONS = ['Nadia, WB', 'Mumbai, MH', 'Delhi, DL', 'Bangalore, KA', 'Chennai, TN'];
-
 export const CropPredictionScreen = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<CropPredictionScreenNavigationProp>();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState<FormData>({
@@ -58,6 +55,44 @@ export const CropPredictionScreen = () => {
   });
   const [errors, setErrors] = useState<FormErrors>({});
 
+  // State for showing custom input fields
+  const [showCustomCropType, setShowCustomCropType] = useState(false);
+  const [showCustomSoilType, setShowCustomSoilType] = useState(false);
+  const [showCustomFarmingMethod, setShowCustomFarmingMethod] = useState(false);
+  const [customCropType, setCustomCropType] = useState('');
+  const [customSoilType, setCustomSoilType] = useState('');
+  const [customFarmingMethod, setCustomFarmingMethod] = useState('');
+
+  // Get translated dropdown options
+  const getCropTypes = () => [
+    { label: t('prediction.cropTypes.rice'), value: 'rice' },
+    { label: t('prediction.cropTypes.wheat'), value: 'wheat' },
+    { label: t('prediction.cropTypes.cotton'), value: 'cotton' },
+    { label: t('prediction.cropTypes.sugarcane'), value: 'sugarcane' },
+    { label: t('prediction.cropTypes.corn'), value: 'corn' },
+    { label: t('prediction.cropTypes.potato'), value: 'potato' },
+    { label: t('prediction.cropTypes.tomato'), value: 'tomato' },
+    { label: t('prediction.cropTypes.onion'), value: 'onion' },
+    { label: 'Other', value: 'other' },
+  ];
+
+  const getSoilTypes = () => [
+    { label: t('prediction.soilTypes.alluvial'), value: 'alluvial' },
+    { label: t('prediction.soilTypes.black'), value: 'black' },
+    { label: t('prediction.soilTypes.red'), value: 'red' },
+    { label: t('prediction.soilTypes.laterite'), value: 'laterite' },
+    { label: t('prediction.soilTypes.desert'), value: 'desert' },
+    { label: t('prediction.soilTypes.mountain'), value: 'mountain' },
+    { label: 'Other', value: 'other' },
+  ];
+
+  const getFarmingMethods = () => [
+    { label: t('prediction.farmingMethods.traditional'), value: 'traditional' },
+    { label: t('prediction.farmingMethods.organic'), value: 'organic' },
+    { label: t('prediction.farmingMethods.modern'), value: 'modern' },
+    { label: 'Other', value: 'other' },
+  ];
+
   const validateField = (name: keyof FormData, value: string): string => {
     switch (name) {
       case 'cropType':
@@ -66,8 +101,8 @@ export const CropPredictionScreen = () => {
         return !value
           ? t('prediction.errors.required')
           : isNaN(Number(value)) || Number(value) <= 0
-          ? t('prediction.errors.invalidAcres')
-          : '';
+            ? t('prediction.errors.invalidAcres')
+            : '';
       case 'plantingDate':
         return !value ? t('prediction.errors.required') : '';
       case 'harvestDate':
@@ -84,9 +119,34 @@ export const CropPredictionScreen = () => {
   };
 
   const handleFieldChange = (name: keyof FormData, value: string) => {
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    const error = validateField(name, value);
-    setErrors((prev) => ({ ...prev, [name]: error }));
+    // Auto-format date fields (DD/MM/YYYY) with localized numerals
+    if (name === 'plantingDate' || name === 'harvestDate') {
+      // Delocalize to get western numerals, then remove all non-numeric characters
+      const delocalizedValue = delocalizeNumber(value, i18n.language);
+      const cleanValue = delocalizedValue.replace(/[^0-9]/g, '');
+
+      // Format as DD/MM/YYYY in western numerals first
+      let formattedValue = cleanValue;
+      if (cleanValue.length >= 2) {
+        formattedValue = cleanValue.slice(0, 2);
+        if (cleanValue.length >= 4) {
+          formattedValue += '/' + cleanValue.slice(2, 4) + '/' + cleanValue.slice(4, 8);
+        } else if (cleanValue.length > 2) {
+          formattedValue += '/' + cleanValue.slice(2);
+        }
+      }
+
+      // Localize the formatted date for display
+      const localizedValue = localizeNumber(formattedValue, i18n.language);
+
+      setFormData((prev) => ({ ...prev, [name]: localizedValue }));
+      const error = validateField(name, formattedValue);
+      setErrors((prev) => ({ ...prev, [name]: error }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+      const error = validateField(name, value);
+      setErrors((prev) => ({ ...prev, [name]: error }));
+    }
   };
 
   const validateForm = (): boolean => {
@@ -115,13 +175,44 @@ export const CropPredictionScreen = () => {
 
     setIsLoading(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      console.log('Prediction submitted:', formData);
-      // Navigate to results screen
-      navigation.navigate('PredictionResult');
+      // Import the prediction function
+      const { getCropPrediction } = await import('../services/gemini');
+
+      // Delocalize the acres value for API call
+      const delocalizedAcres = delocalizeNumber(formData.acres, i18n.language);
+
+      // Delocalize dates for API call
+      const delocalizedPlantingDate = delocalizeNumber(formData.plantingDate, i18n.language);
+      const delocalizedHarvestDate = delocalizeNumber(formData.harvestDate, i18n.language);
+
+      // Call Gemini API for crop prediction
+      const predictionResult = await getCropPrediction({
+        input: {
+          cropType: formData.cropType,
+          acres: delocalizedAcres,
+          plantingDate: delocalizedPlantingDate,
+          harvestDate: delocalizedHarvestDate,
+          soilType: formData.soilType,
+          farmingMethod: formData.farmingMethod,
+          additionalInfo: formData.additionalInfo,
+          location: formData.location,
+        },
+        language: i18n.language,
+      });
+
+      console.log('Prediction result:', predictionResult);
+
+      // Navigate to results screen with prediction data
+      navigation.navigate('PredictionResult', {
+        predictionData: predictionResult,
+      });
     } catch (error) {
       console.error('Prediction error:', error);
+      // Show error alert
+      Alert.alert(
+        t('prediction.errors.error') || 'Error',
+        t('prediction.errors.predictionFailed') || 'Failed to get prediction. Please try again.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -164,7 +255,7 @@ export const CropPredictionScreen = () => {
               onPress={() => navigation.goBack()}
               className="bg-white/20 rounded-full w-10 h-10 items-center justify-center mr-4"
             >
-              <Text className="text-white text-xl font-bold">←</Text>
+              <ArrowLeft size={24} color="#fff" strokeWidth={2} />
             </TouchableOpacity>
             <View className="flex-1">
               <Text className="text-white text-3xl font-bold">
@@ -187,20 +278,43 @@ export const CropPredictionScreen = () => {
             <Dropdown
               label={t('prediction.cropType')}
               placeholder={t('prediction.cropTypePlaceholder')}
-              value={formData.cropType}
-              options={CROP_TYPES}
+              value={showCustomCropType ? 'Other' : (formData.cropType ? getCropTypes().find(c => c.value === formData.cropType)?.label || '' : '')}
+              options={getCropTypes()}
               onSelect={(value) => {
-                const val = typeof value === 'string' ? value : value.value;
-                handleFieldChange('cropType', val);
+                const val = typeof value === 'string' ? value : (value as any)?.value || value;
+                if (val === 'other') {
+                  setShowCustomCropType(true);
+                  // Don't set formData yet, wait for user to type
+                } else {
+                  setShowCustomCropType(false);
+                  setCustomCropType('');
+                  handleFieldChange('cropType', val);
+                }
               }}
               error={errors.cropType}
             />
 
+            {showCustomCropType && (
+              <CustomInput
+                label="Specify Crop Type"
+                placeholder="Enter crop type"
+                value={customCropType}
+                onChangeText={(value) => {
+                  setCustomCropType(value);
+                  handleFieldChange('cropType', value);
+                }}
+                error={errors.cropType}
+              />
+            )}
+
             <CustomInput
               label={t('prediction.acres')}
-              placeholder={t('prediction.acresPlaceholder')}
-              value={formData.acres}
-              onChangeText={(value) => handleFieldChange('acres', value)}
+              placeholder={localizeNumber(t('prediction.acresPlaceholder'), i18n.language)}
+              value={localizeNumber(formData.acres, i18n.language)}
+              onChangeText={(value) => {
+                const delocalized = delocalizeNumber(value, i18n.language);
+                handleFieldChange('acres', delocalized);
+              }}
               keyboardType="numeric"
               error={errors.acres}
             />
@@ -217,6 +331,7 @@ export const CropPredictionScreen = () => {
               placeholder={t('prediction.plantingDatePlaceholder')}
               value={formData.plantingDate}
               onChangeText={(value) => handleFieldChange('plantingDate', value)}
+              keyboardType="number-pad"
               error={errors.plantingDate}
             />
 
@@ -225,6 +340,7 @@ export const CropPredictionScreen = () => {
               placeholder={t('prediction.harvestDatePlaceholder')}
               value={formData.harvestDate}
               onChangeText={(value) => handleFieldChange('harvestDate', value)}
+              keyboardType="number-pad"
               error={errors.harvestDate}
             />
           </View>
@@ -238,26 +354,66 @@ export const CropPredictionScreen = () => {
             <Dropdown
               label={t('prediction.soilType')}
               placeholder={t('prediction.soilTypePlaceholder')}
-              value={formData.soilType}
-              options={SOIL_TYPES}
+              value={showCustomSoilType ? 'Other' : (formData.soilType ? getSoilTypes().find(s => s.value === formData.soilType)?.label || '' : '')}
+              options={getSoilTypes()}
               onSelect={(value) => {
-                const val = typeof value === 'string' ? value : value.value;
-                handleFieldChange('soilType', val);
+                const val = typeof value === 'string' ? value : (value as any)?.value || value;
+                if (val === 'other') {
+                  setShowCustomSoilType(true);
+                  // Don't set formData yet, wait for user to type
+                } else {
+                  setShowCustomSoilType(false);
+                  setCustomSoilType('');
+                  handleFieldChange('soilType', val);
+                }
               }}
               error={errors.soilType}
             />
 
+            {showCustomSoilType && (
+              <CustomInput
+                label="Specify Soil Type"
+                placeholder="Enter soil type"
+                value={customSoilType}
+                onChangeText={(value) => {
+                  setCustomSoilType(value);
+                  handleFieldChange('soilType', value);
+                }}
+                error={errors.soilType}
+              />
+            )}
+
             <Dropdown
               label={t('prediction.farmingMethod')}
               placeholder={t('prediction.farmingMethodPlaceholder')}
-              value={formData.farmingMethod}
-              options={FARMING_METHODS}
+              value={showCustomFarmingMethod ? 'Other' : (formData.farmingMethod ? getFarmingMethods().find(f => f.value === formData.farmingMethod)?.label || '' : '')}
+              options={getFarmingMethods()}
               onSelect={(value) => {
-                const val = typeof value === 'string' ? value : value.value;
-                handleFieldChange('farmingMethod', val);
+                const val = typeof value === 'string' ? value : (value as any)?.value || value;
+                if (val === 'other') {
+                  setShowCustomFarmingMethod(true);
+                  // Don't set formData yet, wait for user to type
+                } else {
+                  setShowCustomFarmingMethod(false);
+                  setCustomFarmingMethod('');
+                  handleFieldChange('farmingMethod', val);
+                }
               }}
               error={errors.farmingMethod}
             />
+
+            {showCustomFarmingMethod && (
+              <CustomInput
+                label="Specify Farming Method"
+                placeholder="Enter farming method"
+                value={customFarmingMethod}
+                onChangeText={(value) => {
+                  setCustomFarmingMethod(value);
+                  handleFieldChange('farmingMethod', value);
+                }}
+                error={errors.farmingMethod}
+              />
+            )}
           </View>
 
           {/* Location Section */}
@@ -266,15 +422,11 @@ export const CropPredictionScreen = () => {
               {t('prediction.locationSection')}
             </Text>
 
-            <Dropdown
+            <CustomInput
               label={t('prediction.location')}
               placeholder={t('prediction.locationPlaceholder')}
               value={formData.location}
-              options={LOCATIONS}
-              onSelect={(value) => {
-                const val = typeof value === 'string' ? value : value.value;
-                handleFieldChange('location', val);
-              }}
+              onChangeText={(value) => handleFieldChange('location', value)}
               error={errors.location}
             />
           </View>
@@ -316,9 +468,8 @@ export const CropPredictionScreen = () => {
           <TouchableOpacity
             onPress={handleSubmit}
             disabled={!isFormValid() || isLoading}
-            className={`rounded-xl py-4 mb-6 ${
-              !isFormValid() || isLoading ? 'bg-gray-300' : 'bg-green-500'
-            }`}
+            className={`rounded-xl py-4 mb-6 ${!isFormValid() || isLoading ? 'bg-gray-300' : 'bg-green-500'
+              }`}
             style={{
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 2 },
@@ -330,7 +481,7 @@ export const CropPredictionScreen = () => {
             {isLoading ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white text-center text-lg font-semibold">
+              <Text className="text-white text-center text-lg font-semibold" numberOfLines={1} adjustsFontSizeToFit>
                 {t('prediction.submitButton')}
               </Text>
             )}
