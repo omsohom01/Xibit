@@ -7,11 +7,29 @@ import hi from './locales/hi.json';
 
 const LANGUAGE_KEY = '@app_language';
 
-// Load saved language
+// Initialize i18n synchronously first
+i18n.use(initReactI18next).init({
+  compatibilityJSON: 'v3',
+  resources: {
+    en: { translation: en },
+    bn: { translation: bn },
+    hi: { translation: hi },
+  },
+  lng: 'en',
+  fallbackLng: 'en',
+  interpolation: {
+    escapeValue: false,
+  },
+  react: {
+    useSuspense: false,
+  },
+});
+
+// Load saved language asynchronously after init
 export const loadLanguage = async () => {
   try {
     const savedLanguage = await AsyncStorage.getItem(LANGUAGE_KEY);
-    if (savedLanguage) {
+    if (savedLanguage && i18n.isInitialized) {
       await i18n.changeLanguage(savedLanguage);
     }
   } catch (error) {
@@ -23,28 +41,13 @@ export const loadLanguage = async () => {
 export const saveLanguage = async (language: string) => {
   try {
     await AsyncStorage.setItem(LANGUAGE_KEY, language);
+    // Immediately change language after saving
+    if (i18n.isInitialized) {
+      await i18n.changeLanguage(language);
+    }
   } catch (error) {
     console.error('Error saving language:', error);
   }
 };
-
-i18n
-  .use(initReactI18next)
-  .init({
-    compatibilityJSON: 'v3',
-    resources: {
-      en: { translation: en },
-      bn: { translation: bn },
-      hi: { translation: hi },
-    },
-    lng: 'en',
-    fallbackLng: 'en',
-    interpolation: {
-      escapeValue: false,
-    },
-  });
-
-// Load saved language on initialization
-loadLanguage();
 
 export default i18n;
