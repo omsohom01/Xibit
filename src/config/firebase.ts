@@ -31,6 +31,46 @@ const firebaseConfig = {
   measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
+const normalizeStorageBucket = (
+  rawBucket: string | undefined,
+  projectId: string | undefined
+): string | undefined => {
+  const trimmed = rawBucket?.trim();
+
+  // If not provided, default to the canonical Firebase Storage bucket.
+  if (!trimmed) {
+    return projectId ? `${projectId}.appspot.com` : undefined;
+  }
+
+  let bucket = trimmed;
+
+  // Accept common paste formats.
+  if (bucket.startsWith('gs://')) {
+    bucket = bucket.slice('gs://'.length);
+  }
+  if (bucket.startsWith('https://firebasestorage.googleapis.com/v0/b/')) {
+    bucket = bucket.slice('https://firebasestorage.googleapis.com/v0/b/'.length);
+    bucket = bucket.split('/')[0];
+  }
+
+  // Expo/Firebase newcomers often put `<project>.firebasestorage.app`.
+  // The default bucket name used by Firebase Storage API is `<project>.appspot.com`.
+  // When the bucket name is wrong, uploads often fail with `storage/unknown` + HTTP 404.
+  if (projectId) {
+    if (bucket === `${projectId}.firebasestorage.app`) return `${projectId}.appspot.com`;
+    if (bucket === `${projectId}.firebasestorage.appspot.com`) return `${projectId}.appspot.com`;
+    if (bucket.endsWith('.firebasestorage.app')) return `${projectId}.appspot.com`;
+    if (bucket.includes('.firebasestorage.')) return `${projectId}.appspot.com`;
+  }
+
+  return bucket;
+};
+
+const resolvedStorageBucket = normalizeStorageBucket(
+  firebaseConfig.storageBucket,
+  firebaseConfig.projectId
+);
+
 // Validate that required environment variables are set
 const validateConfig = (): void => {
   const requiredKeys = ['apiKey', 'authDomain', 'projectId', 'appId'];
@@ -42,6 +82,18 @@ const validateConfig = (): void => {
     console.warn(
       `⚠️ Missing Firebase configuration keys: ${missingKeys.join(', ')}. ` +
       'Please check your .env file.'
+    );
+  }
+
+  if (!resolvedStorageBucket) {
+    console.warn(
+      '⚠️ Firebase Storage bucket is not configured. Image uploads will fail. ' +
+      'Set EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET in .env (usually <projectId>.appspot.com).'
+    );
+  } else if (firebaseConfig.storageBucket?.includes('.firebasestorage.app')) {
+    console.warn(
+      `⚠️ EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET looks non-standard (${firebaseConfig.storageBucket}). ` +
+      `Using ${resolvedStorageBucket} instead.`
     );
   }
 };
@@ -65,7 +117,9 @@ if (getApps().length === 0) {
  * Firestore Database
  */
 const db = getFirestore(app);
-const storage = getStorage(app);
+const storage = resolvedStorageBucket
+  ? getStorage(app, `gs://${resolvedStorageBucket}`)
+  : getStorage(app);
 
 /**
  * Initialize Firebase Auth with AsyncStorage persistence
@@ -75,16 +129,35 @@ let auth: Auth;
 
 try {
   // Try to use React Native persistence with AsyncStorage
-  // Import dynamically to handle different Firebase versions
-  const { getReactNativePersistence } = require('firebase/auth/react-native');
-
+  const { getReactNativePersistence: getRNPersistence } = require('firebase/auth');
+  
   auth = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage),
+    persistence: getRNPersistence(AsyncStorage),
+  });
+
+  console.log('✅ Firebase Auth initialized with AsyncStorage persistence');
+  
+  // Add a global listener to log auth state changes for debugging
+  auth.onAuthStateChanged((user) => {
+    if (user) {
+      console.log('🔐 Auth State: User signed in -', user.uid, user.email || user.phoneNumber);
+    } else {
+      console.log('🔓 Auth State: User signed out');
+    }
   });
 } catch (error) {
-  // Fallback: if getReactNativePersistence is not available, use default getAuth
-  console.warn('Using default auth persistence. For session persistence, ensure Firebase SDK supports React Native persistence.');
+  // Fallback: use default getAuth which also provides persistence in React Native
+  console.warn('⚠️ React Native persistence setup encountered an issue. Using default auth.');
   auth = getAuth(app);
+  
+  // Add listener for fallback auth too
+  auth.onAuthStateChanged((user) => {
+    if (user) {
+      console.log('🔐 Auth State (fallback): User signed in -', user.uid);
+    } else {
+      console.log('🔓 Auth State (fallback): User signed out');
+    }
+  });
 }
 
 /**
@@ -105,5 +178,5 @@ googleProvider.setCustomParameters({
 });
 
 // Export initialized Firebase instances
-export { app, auth, db, storage, googleProvider };
+export { app, auth, db, storage, googleProvider, resolvedStorageBucket };
 export default app;

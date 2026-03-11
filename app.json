@@ -4,6 +4,7 @@
     "slug": "krishak-sarthi",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./public/image.png",
     "userInterfaceStyle": "light",
     "platforms": [
       "ios",
@@ -20,12 +21,16 @@
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./public/image.png",
         "backgroundColor": "#ffffff"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
-      ]
+        "ACCESS_FINE_LOCATION",
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ],
+      "usesCleartextTraffic": true
     },
     "plugins": [
       "expo-web-browser"
